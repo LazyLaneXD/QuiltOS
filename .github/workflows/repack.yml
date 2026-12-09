@@ -1,0 +1,38 @@
+name: Repack QuiltOS partition
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: Direct URL to a full LineageOS OTA ZIP containing payload.bin
+        required: true
+        type: string
+      partition_name:
+        description: Partition to customize
+        required: false
+        default: system
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  repack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip xz-utils e2fsprogs erofs-utils util-linux python3 tar zip imagemagick fonts-dejavu-core
+      - name: Repack partition
+        env:
+          IMAGE_URL: ${{ inputs.image_url }}
+          PARTITION_NAME: ${{ inputs.partition_name }}
+        run: ./scripts/build.sh
+      - name: Upload modified partition
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiltos-${{ inputs.partition_name || 'system' }}
+          path: out/*_modified.img.xz
+          if-no-files-found: error
